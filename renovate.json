@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommitsDisabled",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Europe/Brussels",
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "enabledManagers": ["github-actions", "dockerfile"],
+  "packageRules": [
+    {
+      "description": "Group all GitHub Actions updates into a single PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Automerge non-major GitHub Actions updates once the PDF build passes",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "Track Debian base image by codename (bullseye -> bookworm -> trixie)",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["debian"],
+      "versioning": "debian"
+    },
+    {
+      "description": "A new Debian release brings a new TeX Live version, which can break the build: require manual approval from the Dependency Dashboard",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["debian"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    }
+  ]
+}
