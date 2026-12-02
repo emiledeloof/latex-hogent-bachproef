@@ -18,7 +18,7 @@ jobs:
 
     steps:
     - name: Remove old artifacts
-      uses: c-hive/gha-remove-artifacts@v1
+      uses: c-hive/gha-remove-artifacts@62c2fbea931baa7dd4a6b73ea5a799984a818f61 # v1
       with:
         # How long should an artifact be kept?
         # '<number> <unit>', e.g. 5 days, 2 years, 90 seconds,
