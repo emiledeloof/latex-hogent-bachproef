@@ -7,22 +7,33 @@ Infrastructure-as-Code (IaC) is de praktijk waarbij infrastructuur zoals netwerk
 
 Die belofte houdt enkel stand zolang niemand de infrastructuur buiten de code om wijzigt. In de praktijk gebeurt dat toch: een beheerder opent tijdens een incident snel een poort in een netwerkbeveiligingsgroep, een collega schaalt een App Service plan op via het portaal, of een script past een instelling aan zonder dat de code mee wordt bijgewerkt. Het gevolg is \emph{configuratiedrift}: een groeiend verschil tussen de beschreven en de werkelijke toestand van de infrastructuur~\autocite{Morris2011}. Drift is problematisch omdat hij onzichtbaar is tot er iets misgaat. Een volgende deployment kan een noodzakelijke noodfix ongedaan maken, een manueel opengezette firewallregel blijft onopgemerkt een beveiligingsrisico, en beheerders verliezen het vertrouwen dat de code de omgeving correct beschrijft.
 
+{\small\emph{Legende:} \textcolor{kleur-casus}{concrete probleemstelling (casus)}, \textcolor{kleur-hoofdvraag}{hoofdonderzoeksvraag}, \textcolor{kleur-probleem}{deelvragen probleemdomein}, \textcolor{kleur-oplossing}{deelvragen oplossingsdomein}.\par}
+
 \paragraph{Casus en doelgroep}
-Dit onderzoek wordt uitgevoerd in samenwerking met Savaco, een Belgische IT-integrator die Azure-omgevingen voor klanten opzet en beheert.
+{\color{kleur-casus}Dit onderzoek wordt uitgevoerd in samenwerking met Savaco, een Belgische IT-integrator die Azure-omgevingen voor klanten opzet en beheert.
 % TODO: casus nakijken/aanvullen met co-promotor (aantal omgevingen, huidige werkwijze, concrete incidenten met drift)
-De doelgroep zijn de cloud- en infrastructuurengineers die deze omgevingen met Bicep beheren. Bicep is de domeinspecifieke taal van Microsoft voor Azure Resource Manager (ARM)~\autocite{MicrosoftBicep}. Een belangrijk verschil met Terraform is dat Bicep geen state-bestand bijhoudt van wat er uitgerold werd. Drift kan dus niet afgeleid worden uit een opgeslagen toestand, maar enkel door de template opnieuw te vergelijken met de werkelijke omgeving, bijvoorbeeld via de \emph{what-if}-operatie~\autocite{MicrosoftWhatIf}. Die vergelijking levert echter veel ruis op (verschillen die geen echte drift zijn) en zegt niets over wie de wijziging deed, hoe ernstig ze is of wat ermee moet gebeuren.
+De doelgroep zijn de cloud- en infrastructuurengineers die deze omgevingen met Bicep beheren. Bicep is de domeinspecifieke taal van Microsoft voor Azure Resource Manager (ARM)~\autocite{MicrosoftBicep}. Een belangrijk verschil met Terraform is dat Bicep geen state-bestand bijhoudt van wat er uitgerold werd. Drift kan dus niet afgeleid worden uit een opgeslagen toestand, maar enkel door de template opnieuw te vergelijken met de werkelijke omgeving, bijvoorbeeld via de \emph{what-if}-operatie~\autocite{MicrosoftWhatIf}. Die vergelijking levert echter veel ruis op (verschillen die geen echte drift zijn) en zegt niets over wie de wijziging deed, hoe ernstig ze is of wat ermee moet gebeuren.\par}
 
 \paragraph{Onderzoeksvraag}
 De centrale onderzoeksvraag luidt:
 
 \begin{quote}
-  \emph{Hoe kan configuratiedrift in Azure-omgevingen die met Bicep beheerd worden gedetecteerd, geanalyseerd en beheerd worden, en welke aanpak biedt hiervoor de beste balans tussen beheerbaarheid, veiligheid en operationele efficiëntie?}
+  \color{kleur-hoofdvraag}\emph{Hoe kan configuratiedrift in Azure-omgevingen die met Bicep beheerd worden gedetecteerd, geanalyseerd en beheerd worden, en welke aanpak biedt hiervoor de beste balans tussen beheerbaarheid, veiligheid en operationele efficiëntie?}
 \end{quote}
 
 Deze vraag wordt opgesplitst in volgende deelvragen:
 
+\textbf{Probleemdomein}
 \begin{enumerate}
+  \color{kleur-probleem}
   \item Welke vormen van configuratiedrift komen voor (gewijzigde, ontbrekende en onbeheerde resources) en wat zijn hun oorzaken en risico's?
+  \item Hoe verlopen deployments en wijzigingen in de Azure-omgevingen van Savaco vandaag, en op welke punten in die werkwijze ontstaat drift?
+\end{enumerate}
+
+\textbf{Oplossingsdomein}
+\begin{enumerate}
+  \setcounter{enumi}{2}
+  \color{kleur-oplossing}
   \item Welke technieken bestaan er om drift te detecteren of te voorkomen in een Azure/Bicep-omgeving, en wat zijn hun beperkingen?
   \item Hoe kan ruis in de what-if-uitvoer gefilterd worden zodat enkel relevante drift gerapporteerd wordt?
   \item Hoe kan gedetecteerde drift geclassificeerd worden naar ernst en gekoppeld worden aan de veroorzaker (pipeline of manuele wijziging)?
@@ -60,7 +71,7 @@ Deze technieken bestaan elk afzonderlijk, maar er is weinig onderzoek dat ze ver
 Het onderzoek bestaat uit vier fasen. Het combineert een literatuurstudie, een vergelijkende studie, de ontwikkeling van een PoC en een gecontroleerd experiment.
 
 \paragraph{Fase 1: Literatuurstudie en requirements (weken 1--3)}
-De literatuurstudie wordt verdiept (deelvragen 1 en 2). Samen met de co-promotor worden de requirements van Savaco opgesteld: welke resources en instellingen kritiek zijn, hoe snel drift gedetecteerd moet worden en hoe remediatie in de huidige werkwijze past. Op basis daarvan wordt een ernstclassificatie opgesteld (bv.\ \emph{kritiek} voor een open SSH-poort of publieke opslag, \emph{laag} voor een gewijzigde tag).
+De literatuurstudie wordt verdiept (deelvragen 1 en 3). Samen met de co-promotor wordt de huidige werkwijze van Savaco in kaart gebracht (deelvraag 2) en worden de requirements van Savaco opgesteld: welke resources en instellingen kritiek zijn, hoe snel drift gedetecteerd moet worden en hoe remediatie in de huidige werkwijze past. Op basis daarvan wordt een ernstclassificatie opgesteld (bv.\ \emph{kritiek} voor een open SSH-poort of publieke opslag, \emph{laag} voor een gewijzigde tag).
 \emph{Deliverable:} uitgewerkte literatuurstudie, requirementsdocument en ernstclassificatie.
 
 \paragraph{Fase 2: Testomgeving en driftscenario's (weken 4--5)}
@@ -70,9 +81,9 @@ Er wordt een representatieve Azure-testomgeving in Bicep opgezet met een virtuee
 \paragraph{Fase 3: Ontwikkeling proof-of-concept (weken 6--10)}
 De PoC wordt iteratief gebouwd met Bicep, de Azure CLI, Python en GitHub Actions:
 \begin{itemize}
-  \item \textbf{Detectie:} de what-if-uitvoer wordt geparset en vertaald naar drifttypes. Een configureerbare ruisfilter verwijdert verschillen die geen echte drift zijn (deelvraag 3).
-  \item \textbf{Analyse:} elke afwijking krijgt een ernst op basis van regels. Via Azure Resource Graph en het Activity Log wordt bepaald wie de wijziging deed en of dat de pipeline was of een persoon (deelvraag 4).
-  \item \textbf{Rapportering en remediatie:} er wordt een rapport gegenereerd met per afwijking een voorstel om terug te draaien (opnieuw uitrollen), over te nemen in de code (via een automatisch gegenereerde pull request) of tijdelijk te aanvaarden via een uitzonderingenlijst met vervaldatum (deelvraag 5).
+  \item \textbf{Detectie:} de what-if-uitvoer wordt geparset en vertaald naar drifttypes. Een configureerbare ruisfilter verwijdert verschillen die geen echte drift zijn (deelvraag 4).
+  \item \textbf{Analyse:} elke afwijking krijgt een ernst op basis van regels. Via Azure Resource Graph en het Activity Log wordt bepaald wie de wijziging deed en of dat de pipeline was of een persoon (deelvraag 5).
+  \item \textbf{Rapportering en remediatie:} er wordt een rapport gegenereerd met per afwijking een voorstel om terug te draaien (opnieuw uitrollen), over te nemen in de code (via een automatisch gegenereerde pull request) of tijdelijk te aanvaarden via een uitzonderingenlijst met vervaldatum (deelvraag 6).
   \item \textbf{Triggers:} periodieke detectie via een geplande pipeline en event-gedreven detectie via Azure Event Grid.
 \end{itemize}
 \emph{Deliverable:} werkende PoC met broncode en documentatie.
