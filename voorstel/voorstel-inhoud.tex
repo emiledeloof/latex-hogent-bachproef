@@ -1,84 +1,104 @@
 %---------- Inleiding ---------------------------------------------------------
 
-% TODO: Is dit voorstel gebaseerd op een paper van Research Methods die je
-% vorig jaar hebt ingediend? Heb je daarbij eventueel samengewerkt met een
-% andere student?
-% Zo ja, haal dan de tekst hieronder uit commentaar en pas aan.
-
-%\paragraph{Opmerking}
-
-% Dit voorstel is gebaseerd op het onderzoeksvoorstel dat werd geschreven in het
-% kader van het vak Research Methods dat ik (vorig/dit) academiejaar heb
-% uitgewerkt (met medesturent VOORNAAM NAAM als mede-auteur).
-% 
-
 \section{Inleiding}%
 \label{sec:inleiding}
 
-Waarover zal je bachelorproef gaan? Introduceer het thema en zorg dat volgende zaken zeker duidelijk aanwezig zijn:
+Infrastructure-as-Code (IaC) is de praktijk waarbij infrastructuur zoals netwerken, opslag en applicatieplatformen beschreven wordt in machineleesbare definitiebestanden die onder versiebeheer staan, in plaats van manueel geconfigureerd te worden~\autocite{Morris2020}. Het belangrijkste voordeel is dat de code de \emph{source of truth} wordt: elke omgeving is reproduceerbaar, wijzigingen zijn traceerbaar via versiebeheer en ze doorlopen dezelfde reviews en pipelines als applicatiecode~\autocite{HumbleFarley2010}.
 
-\begin{itemize}
-  \item kaderen thema
-  \item de doelgroep
-  \item de probleemstelling en (centrale) onderzoeksvraag
-  \item de onderzoeksdoelstelling
-\end{itemize}
+Die belofte houdt enkel stand zolang niemand de infrastructuur buiten de code om wijzigt. In de praktijk gebeurt dat toch: een beheerder opent tijdens een incident snel een poort in een netwerkbeveiligingsgroep, een collega schaalt een App Service plan op via het portaal, of een script past een instelling aan zonder dat de code mee wordt bijgewerkt. Het gevolg is \emph{configuratiedrift}: een groeiend verschil tussen de beschreven en de werkelijke toestand van de infrastructuur~\autocite{Morris2011}. Drift is problematisch omdat hij onzichtbaar is tot er iets misgaat. Een volgende deployment kan een noodzakelijke noodfix ongedaan maken, een manueel opengezette firewallregel blijft onopgemerkt een beveiligingsrisico, en beheerders verliezen het vertrouwen dat de code de omgeving correct beschrijft.
 
-Denk er aan: een typische bachelorproef is \textit{toegepast onderzoek}, wat betekent dat je start vanuit een concrete probleemsituatie in bedrijfscontext, een \textbf{casus}. Het is belangrijk om je onderwerp goed af te bakenen: je gaat voor die \textit{ene specifieke probleemsituatie} op zoek naar een goede oplossing, op basis van de huidige kennis in het vakgebied.
+\paragraph{Casus en doelgroep}
+Dit onderzoek wordt uitgevoerd in samenwerking met Savaco, een Belgische IT-integrator die Azure-omgevingen voor klanten opzet en beheert.
+% TODO: casus nakijken/aanvullen met co-promotor (aantal omgevingen, huidige werkwijze, concrete incidenten met drift)
+De doelgroep zijn de cloud- en infrastructuurengineers die deze omgevingen met Bicep beheren. Bicep is de domeinspecifieke taal van Microsoft voor Azure Resource Manager (ARM)~\autocite{MicrosoftBicep}. Een belangrijk verschil met Terraform is dat Bicep geen state-bestand bijhoudt van wat er uitgerold werd. Drift kan dus niet afgeleid worden uit een opgeslagen toestand, maar enkel door de template opnieuw te vergelijken met de werkelijke omgeving, bijvoorbeeld via de \emph{what-if}-operatie~\autocite{MicrosoftWhatIf}. Die vergelijking levert echter veel ruis op (verschillen die geen echte drift zijn) en zegt niets over wie de wijziging deed, hoe ernstig ze is of wat ermee moet gebeuren.
 
-De doelgroep moet ook concreet en duidelijk zijn, dus geen algemene of vaag gedefinieerde groepen zoals \emph{bedrijven}, \emph{developers}, \emph{Vlamingen}, enz. Je richt je in elk geval op it-professionals, een bachelorproef is geen populariserende tekst. Eén specifiek bedrijf (die te maken hebben met een concrete probleemsituatie) is dus beter dan \emph{bedrijven} in het algemeen.
+\paragraph{Onderzoeksvraag}
+De centrale onderzoeksvraag luidt:
 
-Formuleer duidelijk de onderzoeksvraag! De begeleiders lezen nog steeds te veel voorstellen waarin we geen onderzoeksvraag terugvinden.
+\begin{quote}
+  \emph{Hoe kan configuratiedrift in Azure-omgevingen die met Bicep beheerd worden gedetecteerd, geanalyseerd en beheerd worden, en welke aanpak biedt hiervoor de beste balans tussen beheerbaarheid, veiligheid en operationele efficiëntie?}
+\end{quote}
 
-Schrijf ook iets over de doelstelling. Wat zie je als het concrete eindresultaat van je onderzoek, naast de uitgeschreven scriptie? Is het een proof-of-concept, een rapport met aanbevelingen, \ldots Met welk eindresultaat kan je je bachelorproef als een succes beschouwen?
+Deze vraag wordt opgesplitst in volgende deelvragen:
+
+\begin{enumerate}
+  \item Welke vormen van configuratiedrift komen voor (gewijzigde, ontbrekende en onbeheerde resources) en wat zijn hun oorzaken en risico's?
+  \item Welke technieken bestaan er om drift te detecteren of te voorkomen in een Azure/Bicep-omgeving, en wat zijn hun beperkingen?
+  \item Hoe kan ruis in de what-if-uitvoer gefilterd worden zodat enkel relevante drift gerapporteerd wordt?
+  \item Hoe kan gedetecteerde drift geclassificeerd worden naar ernst en gekoppeld worden aan de veroorzaker (pipeline of manuele wijziging)?
+  \item Welke remediatiestrategie (terugdraaien, overnemen in de code of tijdelijk aanvaarden) is geschikt voor welk type drift?
+\end{enumerate}
+
+\paragraph{Doelstelling}
+Het concrete eindresultaat is een proof-of-concept (PoC) die drift in een Bicep-omgeving automatisch detecteert, classificeert naar type en ernst, rapporteert en een remediatievoorstel doet. Daarnaast levert het onderzoek een onderbouwd advies op voor Savaco: welke combinatie van detectie en preventie aangeraden wordt, met de bijhorende kosten en beperkingen. Het onderzoek is geslaagd als de PoC alle gedefinieerde driftscenario's detecteert met minder valse positieven dan de ongefilterde what-if-uitvoer, en als de vergelijking van de aanpakken onderbouwd is met meetresultaten.
 
 %---------- Stand van zaken ---------------------------------------------------
 
 \section{Literatuurstudie}%
 \label{sec:literatuurstudie}
 
-Hier beschrijf je de \emph{state-of-the-art} rondom je gekozen onderzoeksdomein, d.w.z.\ een inleidende, doorlopende tekst over het onderzoeksdomein van je bachelorproef. Je steunt daarbij heel sterk op de professionele \emph{vakliteratuur}, en niet zozeer op populariserende teksten voor een breed publiek. Wat is de huidige stand van zaken in dit domein, en wat zijn nog eventuele open vragen (die misschien de aanleiding waren tot je onderzoeksvraag!)?
+\subsection{Infrastructure-as-Code}
 
-Je mag de titel van deze sectie ook aanpassen (literatuurstudie, stand van zaken, enz.). Zijn er al gelijkaardige onderzoeken gevoerd? Wat concluderen ze? Wat is het verschil met jouw onderzoek?
+\textcite{Morris2020} beschrijft IaC als het toepassen van softwareontwikkelingspraktijken zoals versiebeheer, testen en continuous delivery op infrastructuur. Hij onderscheidt declaratieve talen, waarin de gewenste eindtoestand beschreven wordt, van imperatieve scripts. Bicep en Terraform zijn declaratief: de tool berekent zelf welke wijzigingen nodig zijn om de gewenste toestand te bereiken. Een systematische literatuurstudie door \textcite{RahmanEtAl2019Mapping} toont aan dat het academisch onderzoek naar IaC zich vooral richt op frameworks, defecten en beveiligingsproblemen in IaC-scripts, en dat de operationele kant (wat er gebeurt na de deployment) onderbelicht blijft. \textcite{GuerrieroEtAl2019} bevestigen via interviews met professionals dat het onderhouden van de consistentie tussen code en omgeving een van de grootste praktische uitdagingen is.
 
-Verwijs bij elke introductie van een term of bewering over het domein naar de vakliteratuur, bijvoorbeeld~\autocite{Hykes2013}! Denk zeker goed na welke werken je refereert en waarom.
+\subsection{Configuratiedrift}
 
-Draag zorg voor correcte literatuurverwijzingen! Een bronvermelding hoort thuis \emph{binnen} de zin waar je je op die bron baseert, dus niet er buiten! Maak meteen een verwijzing als je gebruik maakt van een bron. Doe dit dus \emph{niet} aan het einde van een lange paragraaf. Baseer nooit teveel aansluitende tekst op eenzelfde bron.
+\textcite{Morris2011} beschrijft configuratiedrift als het fenomeen waarbij servers die oorspronkelijk identiek geconfigureerd waren na verloop van tijd uit elkaar groeien door ad-hoc wijzigingen. In het extreme geval ontstaan \emph{snowflake servers}: systemen die niet meer reproduceerbaar zijn~\autocite{Fowler2012}. In cloudomgevingen verschuift het probleem van serverconfiguratie naar resourceconfiguratie: firewallregels, toegangsinstellingen, SKU's en tags. Beveiligingsfouten in IaC zelf zijn al uitgebreid onderzocht~\autocite{RahmanEtAl2019Sins}, maar drift is een verwant probleem: zelfs een correcte template biedt geen garantie als de omgeving er later van afwijkt.
 
-Als je informatie over bronnen verzamelt in JabRef, zorg er dan voor dat alle nodige info aanwezig is om de bron terug te vinden (zoals uitvoerig besproken in de lessen Research Methods).
+\subsection{Bestaande technieken}
 
-% Voor literatuurverwijzingen zijn er twee belangrijke commando's:
-% \autocite{KEY} => (Auteur, jaartal) Gebruik dit als de naam van de auteur
-%   geen onderdeel is van de zin.
-% \textcite{KEY} => Auteur (jaartal)  Gebruik dit als de auteursnaam wel een
-%   functie heeft in de zin (bv. ``Uit onderzoek door Doll & Hill (1954) bleek
-%   ...'')
+Voor Terraform bestaat de \texttt{plan -refresh-only}-modus, die de opgeslagen state vergelijkt met de werkelijke infrastructuur~\autocite{HashiCorpRefresh}. Voor Bicep biedt de what-if-operatie een gelijkaardige vergelijking tussen template en omgeving~\autocite{MicrosoftWhatIf}, maar Microsoft vermeldt zelf dat de uitvoer ruis kan bevatten. Om drift te voorkomen in plaats van te detecteren kunnen \emph{Deployment Stacks} met \emph{deny settings} manuele wijzigingen aan beheerde resources blokkeren~\autocite{MicrosoftStacks}. Om de veroorzaker van een wijziging te achterhalen houdt Azure Resource Graph een wijzigingsgeschiedenis per resource bij~\autocite{MicrosoftResourceGraph}.
 
-Je mag deze sectie nog verder onderverdelen in subsecties als dit de structuur van de tekst kan verduidelijken.
+\subsection{Open vragen}
+
+Deze technieken bestaan elk afzonderlijk, maar er is weinig onderzoek dat ze vergelijkt of combineert tot een werkbare aanpak voor een Bicep-omgeving zonder state-bestand. Open vragen zijn onder meer hoeveel ruis what-if in de praktijk geeft en hoe die gefilterd kan worden, of preventie via deny settings werkbaar is wanneer noodinterventies toch nodig zijn, en hoe drift automatisch naar ernst en veroorzaker geclassificeerd kan worden. Dit onderzoek richt zich op die leemte.
 
 %---------- Methodologie ------------------------------------------------------
 \section{Methodologie}%
 \label{sec:methodologie}
 
-Hier beschrijf je hoe je van plan bent het onderzoek te voeren. Welke onderzoekstechniek ga je toepassen om elk van je onderzoeksvragen te beantwoorden? Gebruik je hiervoor literatuurstudie, interviews met belanghebbenden (bv.~voor requirements-analyse), experimenten, simulaties, vergelijkende studie, risico-analyse, PoC, \ldots?
+Het onderzoek bestaat uit vier fasen. Het combineert een literatuurstudie, een vergelijkende studie, de ontwikkeling van een PoC en een gecontroleerd experiment.
 
-Valt je onderwerp onder één van de typische soorten bachelorproeven die besproken zijn in de lessen Research Methods (bv.\ vergelijkende studie of risico-analyse)? Zorg er dan ook voor dat we duidelijk de verschillende stappen terug vinden die we verwachten in dit soort onderzoek!
+\paragraph{Fase 1: Literatuurstudie en requirements (weken 1--3)}
+De literatuurstudie wordt verdiept (deelvragen 1 en 2). Samen met de co-promotor worden de requirements van Savaco opgesteld: welke resources en instellingen kritiek zijn, hoe snel drift gedetecteerd moet worden en hoe remediatie in de huidige werkwijze past. Op basis daarvan wordt een ernstclassificatie opgesteld (bv.\ \emph{kritiek} voor een open SSH-poort of publieke opslag, \emph{laag} voor een gewijzigde tag).
+\emph{Deliverable:} uitgewerkte literatuurstudie, requirementsdocument en ernstclassificatie.
 
-Vermijd onderzoekstechnieken die geen objectieve, meetbare resultaten kunnen opleveren. Enquêtes, bijvoorbeeld, zijn voor een bachelorproef informatica meestal \textbf{niet geschikt}. De antwoorden zijn eerder meningen dan feiten en in de praktijk blijkt het ook bijzonder moeilijk om voldoende respondenten te vinden. Studenten die een enquête willen voeren, hebben meestal ook geen goede definitie van de populatie, waardoor ook niet kan aangetoond worden dat eventuele resultaten representatief zijn.
+\paragraph{Fase 2: Testomgeving en driftscenario's (weken 4--5)}
+Er wordt een representatieve Azure-testomgeving in Bicep opgezet met een virtueel netwerk, een netwerkbeveiligingsgroep, een storage account en een App Service. Daarna worden reproduceerbare driftscenario's gescript met de Azure CLI. Voorbeelden zijn een SSH-regel die van overal toegankelijk is, publieke blobtoegang, het uitschakelen van HTTPS-only, het opschalen van een plan, het wijzigen van tags, het manueel aanmaken van een extra resource en het verwijderen van een resource. Zo worden de drie drifttypes afgedekt: gewijzigd, ontbrekend en onbeheerd.
+\emph{Deliverable:} Bicep-templates en een set geautomatiseerde driftscenario's.
 
-Uit dit onderdeel moet duidelijk naar voor komen dat je bachelorproef ook technisch voldoen\-de diepgang zal bevatten. Het zou niet kloppen als een bachelorproef informatica ook door bv.\ een student marketing zou kunnen uitgevoerd worden.
+\paragraph{Fase 3: Ontwikkeling proof-of-concept (weken 6--10)}
+De PoC wordt iteratief gebouwd met Bicep, de Azure CLI, Python en GitHub Actions:
+\begin{itemize}
+  \item \textbf{Detectie:} de what-if-uitvoer wordt geparset en vertaald naar drifttypes. Een configureerbare ruisfilter verwijdert verschillen die geen echte drift zijn (deelvraag 3).
+  \item \textbf{Analyse:} elke afwijking krijgt een ernst op basis van regels. Via Azure Resource Graph en het Activity Log wordt bepaald wie de wijziging deed en of dat de pipeline was of een persoon (deelvraag 4).
+  \item \textbf{Rapportering en remediatie:} er wordt een rapport gegenereerd met per afwijking een voorstel om terug te draaien (opnieuw uitrollen), over te nemen in de code (via een automatisch gegenereerde pull request) of tijdelijk te aanvaarden via een uitzonderingenlijst met vervaldatum (deelvraag 5).
+  \item \textbf{Triggers:} periodieke detectie via een geplande pipeline en event-gedreven detectie via Azure Event Grid.
+\end{itemize}
+\emph{Deliverable:} werkende PoC met broncode en documentatie.
 
-Je beschrijft ook al welke tools (hardware, software, diensten, \ldots) je denkt hiervoor te gebruiken of te ontwikkelen.
+\paragraph{Fase 4: Experiment, vergelijking en conclusie (weken 11--14)}
+In een gecontroleerd experiment wordt elk driftscenario meerdere keren uitgevoerd tegen volgende aanpakken:
+\begin{enumerate}
+  \item ruwe what-if-uitvoer (baseline);
+  \item what-if met de ruisfilter en classificatie van de PoC, periodiek uitgevoerd;
+  \item de PoC, event-gedreven uitgevoerd;
+  \item preventie via Deployment Stacks met deny settings;
+  \item dezelfde omgeving in Terraform met \texttt{plan -refresh-only}, als externe referentie.
+\end{enumerate}
+Per aanpak worden objectieve criteria gemeten: de detectiegraad (aandeel gedetecteerde scenario's), het aantal valse positieven, de detectietijd (tijd tussen wijziging en melding), de Azure-kost per maand en het aantal scenario's dat preventief geblokkeerd wordt. Daarnaast wordt kwalitatief beoordeeld welke impact elke aanpak heeft op noodinterventies. De resultaten worden afgewogen in een multicriteria-analyse met gewichten die in overleg met Savaco bepaald worden.
+\emph{Deliverable:} meetresultaten, vergelijkende analyse en een advies voor Savaco.
 
-Probeer ook een tijdschatting te maken. Hoe lang zal je met elke fase van je onderzoek bezig zijn en wat zijn de concrete \emph{deliverables} in elke fase?
+De resterende weken worden gebruikt voor het afwerken van de scriptie.
 
 %---------- Verwachte resultaten ----------------------------------------------
 \section{Verwacht resultaat, conclusie}%
 \label{sec:verwachte_resultaten}
 
-Hier beschrijf je welke resultaten je verwacht. Als je metingen en simulaties uitvoert, kan je hier al mock-ups maken van de grafieken samen met de verwachte conclusies. Benoem zeker al je assen en de onderdelen van de grafiek die je gaat gebruiken. Dit zorgt ervoor dat je concreet weet welk soort data je moet verzamelen en hoe je die moet meten.
+Verwacht wordt dat de ruwe what-if-uitvoer alle driftscenario's detecteert, maar ook een aanzienlijk aantal valse positieven bevat. Die ruis ontstaat onder meer door standaardwaarden en eigenschappen die Azure zelf instelt. Met de ruisfilter van de PoC zou het aantal valse positieven sterk moeten dalen zonder dat echte drift gemist wordt. Een staafdiagram vergelijkt per aanpak (x-as) het aantal valse positieven en de detectiegraad in procent (y-as).
 
-Wat heeft de doelgroep van je onderzoek aan het resultaat? Op welke manier zorgt jouw bachelorproef voor een meerwaarde?
+Voor de detectietijd wordt verwacht dat event-gedreven detectie binnen enkele minuten reageert, terwijl periodieke detectie afhankelijk is van het gekozen interval (bv.\ dagelijks). Dat wordt weergegeven in een grafiek met de detectietijd in minuten (y-as) per aanpak en per scenario (x-as). Event-gedreven detectie zal wel meer infrastructuur en complexiteit vragen.
 
-Hier beschrijf je wat je verwacht uit je onderzoek, met de motivatie waarom. Het is \textbf{niet} erg indien uit je onderzoek andere resultaten en conclusies vloeien dan dat je hier beschrijft: het is dan juist interessant om te onderzoeken waarom jouw hypothesen niet overeenkomen met de resultaten.
+Deployment Stacks met deny settings zullen naar verwachting de meeste manuele wijzigingen aan beheerde resources volledig voorkomen. Ze blokkeren echter ook legitieme noodinterventies en detecteren geen onbeheerde resources die naast de stack aangemaakt worden. Terraform zal vermoedelijk vergelijkbare detectieresultaten geven, maar vraagt het beheer van een state-bestand en een migratie die voor bestaande Bicep-omgevingen niet evident is.
 
+De verwachte conclusie is daarom dat geen enkele techniek op zich volstaat. De beste balans ligt naar verwachting bij een combinatie: preventie via Deployment Stacks voor kritieke resources, aangevuld met periodieke what-if-detectie met ruisfilter, ernstclassificatie en een gecontroleerd uitzonderingsproces voor noodfixes. Voor Savaco levert dit onderzoek een direct inzetbare PoC en een onderbouwd advies op. Daarmee kunnen ze de code opnieuw als betrouwbare bron van waarheid gebruiken en beveiligingsrisico's door manuele wijzigingen sneller opsporen.
